@@ -21,13 +21,13 @@ RUN git fetch --all --tags --prune && \
     git checkout tags/${TAG} -b ${TAG}
 COPY go-mod-overrides ./go-mod-overrides
 RUN go-mod-replacer -local ./go-mod-overrides
-RUN go mod download
 # cross-compilation setup
 ARG TARGETARCH
 
 RUN xx-go --wrap && \
-    CGO_ENABLED=0 go build -o /dynamic-networks-controller ./cmd/dynamic-networks-controller
+    GOFIPS140=v1.26.0 go-build-static.sh -o /dynamic-networks-controller ./cmd/dynamic-networks-controller
 RUN xx-verify --static /dynamic-networks-controller
+RUN go-assert-fips.sh /dynamic-networks-controller
 
 FROM ${GO_IMAGE} AS strip_binary
 #strip needs to run on TARGETPLATFORM, not BUILDPLATFORM
